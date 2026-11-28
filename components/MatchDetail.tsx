@@ -23,13 +23,37 @@ export default function MatchDetail({ achievement: a, onBack }: Props) {
   // The lightbox opens the original full-size screenshot directly (no
   // optimizer in between), so it heals the same way SafeImage does: a
   // failed load retries with a fresh query instead of staying broken
-  // until the viewer is closed and reopened.
+  // until the viewer is closed and reopened. It also carries the same
+  // loading state Krrish asked for everywhere (2026-11-29): a spinner
+  // on a proper stage while the screenshot travels, and after six
+  // seconds — or an outright failure — a line with a Retry button that
+  // re-requests this one image.
   const [lbAttempt, setLbAttempt] = useState(0);
+  const [lbNonce, setLbNonce] = useState(0);
+  const [lbLoaded, setLbLoaded] = useState(false);
+  const [lbSlow, setLbSlow] = useState(false);
+  const [lbFailed, setLbFailed] = useState(false);
   const lbTimer = useRef<number | null>(null);
   useEffect(() => {
     setLbAttempt(0);
     setDownloading(false);
+    setLbLoaded(false);
+    setLbSlow(false);
+    setLbFailed(false);
   }, [lightbox]);
+  // The lightbox's slow-load clock — same six seconds as SafeImage.
+  useEffect(() => {
+    if (!lightbox || lbLoaded || lbFailed) return;
+    const t = window.setTimeout(() => setLbSlow(true), 6000);
+    return () => window.clearTimeout(t);
+  }, [lightbox, lbAttempt, lbNonce, lbLoaded, lbFailed]);
+  const lbRetry = () => {
+    setLbFailed(false);
+    setLbSlow(false);
+    setLbLoaded(false);
+    setLbAttempt(0);
+    setLbNonce((n) => n + 1);
+  };
   useEffect(
     () => () => {
       if (lbTimer.current) window.clearTimeout(lbTimer.current);
@@ -288,8 +312,10 @@ export default function MatchDetail({ achievement: a, onBack }: Props) {
               className="sheen-host relative block aspect-video w-full overflow-hidden"
               aria-label={`View game ${g.gameNumber} screenshot large`}
             >
-              {/* Optimized variant for the inline view; the lightbox
-                  below still opens the original full-size URL. */}
+              {/* The original screenshot itself (zero compromise on
+                  record images), through SafeImage — spinner while it
+                  loads, retry prompt if it runs slow or fails. The
+                  lightbox below opens the same original large. */}
               <Image
                 src={g.screenshotUrl}
                 alt={`${recordLabel(a)}, game ${g.gameNumber} result screen — ${g.result}, ${g.scoreFor} to ${g.scoreAgainst}`}
@@ -437,23 +463,72 @@ export default function MatchDetail({ achievement: a, onBack }: Props) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={
-                  lbAttempt === 0
-                    ? lightbox.screenshotUrl
-                    : `${lightbox.screenshotUrl}${lightbox.screenshotUrl.includes("?") ? "&" : "?"}synretry=${lbAttempt}`
+                  lbAttempt > 0
+                    ? `${lightbox.screenshotUrl}${lightbox.screenshotUrl.includes("?") ? "&" : "?"}synretry=${lbAttempt}`
+                    : lbNonce > 0
+                      ? `${lightbox.screenshotUrl}${lightbox.screenshotUrl.includes("?") ? "&" : "?"}synretry=m${lbNonce}`
+                      : lightbox.screenshotUrl
                 }
                 alt={`Game ${lightbox.gameNumber} result screen, large`}
-                className="block h-auto max-h-[calc(100dvh-9rem)] w-auto max-w-full sm:max-h-[calc(100dvh-11rem)]"
+                className={
+                  lbLoaded
+                    ? "block h-auto max-h-[calc(100dvh-9rem)] w-auto max-w-full sm:max-h-[calc(100dvh-11rem)]"
+                    : "hidden"
+                }
                 decoding="async"
                 onClick={(e) => e.stopPropagation()}
+                onLoad={() => setLbLoaded(true)}
                 onError={() => {
                   if (lbAttempt < 2) {
                     lbTimer.current = window.setTimeout(
                       () => setLbAttempt((a) => a + 1),
                       500 * (lbAttempt + 1),
                     );
+                  } else {
+                    setLbFailed(true);
                   }
                 }}
               />
+              {!lbLoaded && (
+                // Loading stage: holds the frame at picture size while
+                // the screenshot travels, so the viewer never opens
+                // onto an empty box. Spinner first; the slow/failure
+                // line and its Retry button join it when earned.
+                <div
+                  role="status"
+                  aria-label={
+                    lbFailed ? "Screenshot failed to load" : "Loading screenshot"
+                  }
+                  className="flex aspect-video w-[min(82vw,860px)] max-w-full flex-col items-center justify-center gap-3 px-4 text-center"
+                >
+                  {!lbFailed && (
+                    <span
+                      aria-hidden
+                      className="h-9 w-9 animate-spin rounded-full border-2 border-white/15 border-t-brand"
+                    />
+                  )}
+                  {(lbSlow || lbFailed) && (
+                    <>
+                      <p className="font-mono text-[11px] uppercase leading-relaxed tracking-[0.18em] text-ink/75 sm:text-xs">
+                        {lbFailed
+                          ? "Couldn't load this screenshot"
+                          : "Taking longer than usual"}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          lbRetry();
+                        }}
+                        aria-label="Retry loading this screenshot"
+                        className="border border-linestrong bg-white/5 px-4 py-2 font-condensed text-sm font-semibold uppercase tracking-wider text-ink transition hover:border-brand hover:text-brand"
+                      >
+                        Retry
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           </div>,

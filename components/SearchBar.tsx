@@ -189,6 +189,7 @@ export default function SearchBar({
                       alt=""
                       width={160}
                       height={90}
+                      minimal
                       className="aspect-video w-20 shrink-0 border border-line object-cover"
                     />
                   ) : (

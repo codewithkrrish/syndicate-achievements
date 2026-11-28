@@ -92,10 +92,11 @@ export default function RecordCard({ achievement: a }: Props) {
               taller, so the fixed 188px frame stays there. */}
           <div className="relative aspect-video w-full shrink-0 self-start overflow-hidden sm:aspect-auto sm:h-[188px] sm:w-[300px] lg:h-auto lg:self-stretch">
             {thumb ? (
-              // next/image: the optimizer serves a right-sized WebP/AVIF
-              // variant of the screenshot (full-size originals stay behind
-              // /api/images for the lightbox). The frame owns the size —
-              // fill + object-cover keeps the exact settled crop.
+              // SafeImage serves the screenshot itself — the original
+              // bytes, unoptimized (zero compromise on record images) —
+              // with a spinner in the frame while it loads and a retry
+              // prompt if it runs slow or fails. The frame owns the
+              // size: fill + object-cover keeps the exact settled crop.
               <Image
                 src={thumb}
                 alt={

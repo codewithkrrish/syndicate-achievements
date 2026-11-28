@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AchievementDTO } from "@/lib/types";
 import { detailPath, formatDate, recordLabel, thumbnailOf } from "@/lib/format";
+import SafeImage from "./SafeImage";
 import SiteHeader from "./SiteHeader";
 import SiteFooter, { SiteBackdrop } from "./SiteFooter";
 import Reveal from "./Reveal";
@@ -350,14 +351,14 @@ function CategorySummary({
               aria-label={`View the latest ${title} entry — ${recordLabel(latest)} against ${latest.opponent}`}
             >
               {thumb && (
-                // A record screenshot: served as the original file,
-                // unoptimized — zero compromise on record images.
-                <Image
+                // A record screenshot, through SafeImage: the original
+                // file itself (zero compromise), with its loading
+                // spinner and retry prompt.
+                <SafeImage
                   src={thumb}
                   alt=""
                   width={288}
                   height={162}
-                  unoptimized
                   className="aspect-video w-24 shrink-0 border border-line object-cover sm:w-36"
                 />
               )}
