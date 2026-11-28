@@ -180,10 +180,10 @@ export default function SearchBar({
                 >
                   {thumb ? (
                     // Through SafeImage like every other screenshot on
-                    // the site: the dropdown used to download the full
-                    // original file for an 80px thumb; now it gets a
-                    // right-sized, quality-90 optimized copy (with the
-                    // same self-healing retries).
+                    // the site: the original file itself, untouched —
+                    // record images carry zero compromise (the frame
+                    // is 80px wide; the browser scales the original
+                    // down, nothing re-encodes it).
                     <SafeImage
                       src={thumb}
                       alt=""
