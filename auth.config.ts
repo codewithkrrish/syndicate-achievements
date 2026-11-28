@@ -13,6 +13,21 @@ export const authConfig: NextAuthConfig = {
     maxAge: 7 * 24 * 60 * 60,
   },
   callbacks: {
+    // Carry the account role (auth.ts sets it at sign-in: "admin" for
+    // the owner, "editor" for the helper) from the user record onto the
+    // JWT, then onto the session, so every admin surface can gate
+    // destructive work — deleting records is owner-only.
+    jwt({ token, user }) {
+      if (user) token.role = user.role;
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user) {
+        session.user.role =
+          typeof token.role === "string" ? token.role : undefined;
+      }
+      return session;
+    },
     // Kept as a declarative statement of the access policy. Enforcement
     // lives in middleware.ts (the wrapper form of `auth()` used there runs
     // its own explicit checks) and again inside every admin page, action

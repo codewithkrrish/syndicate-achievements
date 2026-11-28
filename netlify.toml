@@ -5,12 +5,13 @@
 # settings stay configured in the Netlify UI and must keep governing
 # the site — do not add them here.
 #
-# SECRETS_SCAN_OMIT_KEYS: ADMIN_USERNAME is the admin's public login
-# identifier, not a secret. Its value also appears as a substring
-# inside longer unrelated words, which made Netlify's secrets scanner
-# fail production builds as a false positive. Omitting just this one
-# key clears that; ADMIN_PASSWORD_HASH and every other key remain
-# fully scanned and protected.
+# SECRETS_SCAN_OMIT_KEYS: ADMIN_USERNAME and EDITOR_USERNAME are the
+# panel's public login identifiers, not secrets. Their values also
+# appear as substrings inside longer unrelated words (the editor's
+# value, "user", appears all over the codebase), which made Netlify's
+# secrets scanner fail production builds as a false positive. Omitting
+# just these two keys clears that; the password hashes and every other
+# key remain fully scanned and protected.
 
 [build.environment]
-  SECRETS_SCAN_OMIT_KEYS = "ADMIN_USERNAME"
+  SECRETS_SCAN_OMIT_KEYS = "ADMIN_USERNAME,EDITOR_USERNAME"

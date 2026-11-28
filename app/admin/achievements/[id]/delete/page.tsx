@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getAchievementById } from "@/lib/data";
@@ -19,6 +20,33 @@ export default async function DeleteAchievementPage({
 }) {
   const session = await auth();
   if (!session?.user) redirect("/admin/login");
+
+  // Deleting is owner-only (the helper account adds and edits, never
+  // deletes). The delete action refuses server-side as well — this page
+  // check is the friendly front door of the same rule.
+  if (session.user.role !== "admin") {
+    return (
+      <AdminShell active="dashboard">
+        <p className="font-mono text-xs uppercase tracking-[0.25em] text-brand">
+          Delete · Restricted
+        </p>
+        <h1 className="mt-2 font-condensed text-4xl font-bold uppercase leading-none sm:text-5xl">
+          Owner account only
+        </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink/55">
+          Your account can add and edit records, but deleting a record is
+          reserved for the owner account. If a record has to go, the owner
+          can remove it from their login.
+        </p>
+        <Link
+          href="/admin"
+          className="mt-6 inline-flex min-h-11 items-center border border-linestrong px-5 font-condensed text-sm font-semibold uppercase tracking-wider transition hover:border-brand hover:text-brand"
+        >
+          Back to records
+        </Link>
+      </AdminShell>
+    );
+  }
 
   const { id } = await params;
   const a = await getAchievementById(Number(id));

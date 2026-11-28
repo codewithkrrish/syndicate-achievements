@@ -27,6 +27,15 @@ async function requireAdmin(): Promise<boolean> {
   return !!session?.user;
 }
 
+// The owner account ("admin") versus the helper account ("editor").
+// Deleting is owner-only: this is the server-side enforcement, so a
+// direct action call from the helper's session gets refused even if
+// the UI were bypassed entirely.
+async function isOwner(): Promise<boolean> {
+  const session = await auth();
+  return session?.user?.role === "admin";
+}
+
 function refreshPublicSite(
   affected: { category: string; matchNumber: number }[] = [],
 ) {
@@ -231,6 +240,13 @@ export async function updateAchievement(
 
 export async function deleteAchievement(id: number): Promise<ActionResult> {
   if (!(await requireAdmin())) return { ok: false, formError: "Unauthorized" };
+  if (!(await isOwner())) {
+    return {
+      ok: false,
+      formError:
+        "Deleting records is reserved for the owner account. Your account can add and edit records.",
+    };
+  }
   if (!Number.isInteger(id) || id <= 0) {
     return { ok: false, formError: "Invalid achievement id." };
   }

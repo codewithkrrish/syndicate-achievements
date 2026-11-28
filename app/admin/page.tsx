@@ -81,7 +81,10 @@ export default async function AdminDashboard() {
         All achievements
       </h2>
       <div className="mt-4">
-        <AchievementList achievements={achievements} />
+        <AchievementList
+          achievements={achievements}
+          canDelete={session.user.role === "admin"}
+        />
       </div>
     </AdminShell>
   );

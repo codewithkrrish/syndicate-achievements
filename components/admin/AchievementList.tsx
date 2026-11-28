@@ -11,8 +11,13 @@ import { detailPath, formatDate, recordLabel, thumbnailOf } from "@/lib/format";
 // feedback while typing.
 export default function AchievementList({
   achievements,
+  canDelete = false,
 }: {
   achievements: AchievementDTO[];
+  // Owner account only: the helper account never sees a Delete control
+  // (its delete page and the delete action refuse as well — this is the
+  // visible layer of the same rule).
+  canDelete?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<"ALL" | "WIN" | "LOSS">("ALL");
@@ -201,12 +206,14 @@ export default function AchievementList({
                   >
                     Edit
                   </Link>
-                  <Link
-                    href={`/admin/achievements/${a.id}/delete`}
-                    className="inline-flex min-h-10 items-center border border-brand/60 px-4 font-condensed text-sm font-semibold uppercase tracking-wider text-[#ff8a86] transition hover:bg-brand hover:text-white"
-                  >
-                    Delete
-                  </Link>
+                  {canDelete && (
+                    <Link
+                      href={`/admin/achievements/${a.id}/delete`}
+                      className="inline-flex min-h-10 items-center border border-brand/60 px-4 font-condensed text-sm font-semibold uppercase tracking-wider text-[#ff8a86] transition hover:bg-brand hover:text-white"
+                    >
+                      Delete
+                    </Link>
+                  )}
                 </div>
               </article>
             );
